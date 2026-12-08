@@ -28,7 +28,7 @@ Deploy: any static host — the repo root is the site. `vercel.json` is included
 | Area | Details |
 | --- | --- |
 | **Editor** | Monaco (the real VS Code editor engine) **bundled locally** in `vendor/monaco`, with an automatic CDN fallback and a built-in textarea fallback (line numbers, Tab-indent, comment toggle, scroll sync) if no engine can load. |
-| **Files** | Create / rename / delete files & folders, nested paths (`src/app.js`), drag-free import from device, download, workspace backup (JSON), **ZIP export**, and **shareable workspace links** stored in the URL hash. |
+| **Files** | Create / rename / delete files & folders, nested paths (`src/app.js`), **drag & drop import** (text + images, stored as data URLs, previewed in-app), download, workspace backup (JSON), **ZIP export**, **single-file HTML export** (all CSS/JS inlined) and **shareable workspace links** stored in the URL hash. |
 | **Preview** | Sandboxed live-preview iframe. `buildPreviewHtml()` inlines every workspace asset (`style.css`, `script.js`, `src/*.js`, even module scripts), so multi-file pages preview correctly with no server. |
 | **Diagnostics** | Real Problems panel: JS `SyntaxError` + brace balance, CSS brace/comment checking, HTML tag balance, JSON parse errors. Click a problem to jump to the line. Wired to Monaco markers as well. |
 | **Editing tools** | Find in file (Ctrl+F), find & replace (Ctrl+H), go to line (Ctrl+G), format document (Shift+Alt+F) for JS/CSS/HTML/JSON, command palette (Ctrl+Shift+P), quick open (Ctrl+P). |
@@ -45,6 +45,8 @@ Deploy: any static host — the repo root is the site. `vercel.json` is included
 | `Ctrl/⌘ + Shift + P` | Command palette |
 | `Ctrl/⌘ + F` / `Ctrl/⌘ + H` | Find / replace in file |
 | `Ctrl/⌘ + G` | Go to line |
+| `Ctrl/⌘ + /` | Toggle line comment (fallback editor) |
+| `Ctrl/⌘ + S` then Tools | Share link / ZIP / standalone HTML |
 | `Ctrl/⌘ + S` | Save (everything also autosaves) |
 | `Ctrl/⌘ + B` / `` Ctrl/⌘ + ` `` | Toggle sidebar / terminal |
 | `Shift + Alt + F` | Format document |
