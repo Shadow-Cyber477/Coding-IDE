@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VS Code — Browser Edition</title>
+<style>
+:root{
+  --titlebar:#323233; --activity:#333333; --sidebar:#252526; --editor:#1e1e1e;
+  --panel:#1e1e1e; --text:#cccccc; --text-bright:#ffffff; --muted:#8b8b8b;
+  --border:#2d2d2d; --hover:#2a2d2e; --active:#37373d; --tab-active:#1e1e1e;
+  --tab-inactive:#2d2d2d; --status:#007acc; --input:#3c3c3c; --accent:#007acc;
+  --accent2:#f5b301; --danger:#f14c4c; --green:#89d185;
+}
+body.light{
+  --titlebar:#e8e8e8; --activity:#2c2c2c; --sidebar:#f3f3f3; --editor:#ffffff;
+  --panel:#f3f3f3; --text:#3b3b3b; --text-bright:#000000; --muted:#6e6e6e;
+  --border:#e0e0e0; --hover:#e8e8e8; --active:#e4e6f1; --tab-active:#ffffff;
+  --tab-inactive:#ececec; --status:#007acc; --input:#ffffff;
+}
+body.hc{
+  --titlebar:#000; --activity:#000; --sidebar:#000; --editor:#000; --panel:#000;
+  --text:#fff; --text-bright:#fff; --muted:#ccc; --border:#6fc3df; --hover:#222;
+  --active:#333; --tab-active:#000; --tab-inactive:#111; --input:#000;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:-apple-system,"Segoe UI",system-ui,Roboto,Helvetica,Arial,sans-serif;background:var(--editor);color:var(--text);overflow:hidden;font-size:13px}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(121,121,121,.4);border-radius:5px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Title bar ---------- */
+#titlebar{height:38px;background:var(--titlebar);display:flex;align-items:center;padding:0 8px;gap:6px;color:var(--text);position:relative;z-index:60;user-select:none}
+.traffic{display:flex;gap:8px;padding:0 6px}
+.traffic span{width:12px;height:12px;border-radius:50%;display:block}
+.traffic .r{background:#ff5f57}.traffic .y{background:#febc2e}.traffic .g{background:#28c840}
+.menus{display:flex;gap:2px}
+.menus button{padding:4px 8px;border-radius:5px;font-size:13px}
+.menus button:hover{background:var(--hover)}
+#commandCenter{position:absolute;left:50%;transform:translateX(-50%);width:min(520px,44vw);background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 12px;font-size:13px;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#commandCenter:hover{border-color:var(--muted)}
+.title-right{margin-left:auto;display:flex;gap:4px;align-items:center}
+.title-right button{padding:5px 8px;border-radius:5px;font-size:14px}
+.title-right button:hover{background:var(--hover)}
+.run-btn{background:var(--accent)!important;color:#fff!important;padding:5px 14px!important;font-weight:600}
+.run-btn:hover{background:#1177bb!important}
+
+/* ---------- Layout ---------- */
+#workbench{display:flex;height:calc(100dvh - 38px - 24px)}
+#activitybar{width:48px;background:var(--activity);display:flex;flex-direction:column;align-items:center;padding-top:4px;flex-shrink:0;z-index:55}
+#activitybar button{width:48px;height:48px;font-size:22px;color:#858585;position:relative;display:flex;align-items:center;justify-content:center}
+#activitybar button:hover{color:#fff}
+#activitybar button.active{color:#fff}
+#activitybar button.active::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;background:#fff}
+#activitybar .spacer{flex:1}
+.badge-dot{position:absolute;top:8px;right:7px;background:var(--accent);color:#fff;font-size:9px;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* ---------- Sidebar ---------- */
+#sidebar{width:260px;min-width:170px;background:var(--sidebar);display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid var(--border);position:relative;z-index:40}
+#sidebar.hidden{display:none}
+.side-view{display:none;flex-direction:column;height:100%;overflow:hidden}
+.side-view.active{display:flex}
+.side-title{padding:12px 18px 8px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text);display:flex;align-items:center;justify-content:space-between}
+.side-title .actions{display:flex;gap:2px}
+.side-title .actions button{font-size:15px;padding:3px 6px;border-radius:5px;color:var(--text)}
+.side-title .actions button:hover{background:var(--hover)}
+.workspace-name{padding:4px 18px 6px;font-weight:700;font-size:12px;letter-spacing:.6px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-bright)}
+#fileTree{flex:1;overflow-y:auto;padding-bottom:12px;outline:none}
+.tree-row{display:flex;align-items:center;gap:5px;padding:4px 8px 4px 0;cursor:pointer;white-space:nowrap;font-size:13px;color:var(--text);position:relative}
+.tree-row:hover{background:var(--hover)}
+.tree-row.selected{background:var(--active);color:var(--text-bright)}
+.tree-row .chev{width:16px;text-align:center;font-size:10px;color:var(--muted);flex-shrink:0;transition:transform .15s}
+.tree-row .chev.open{transform:rotate(90deg)}
+.tree-row .fic{font-size:10px;font-weight:800;width:17px;height:17px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:Consolas,monospace}
+.tree-row .fname{overflow:hidden;text-overflow:ellipsis;flex:1}
+.tree-row .factions{display:none;gap:2px}
+.tree-row:hover .factions{display:flex}
+.tree-row .factions button{font-size:12px;padding:2px 5px;border-radius:4px}
+.tree-row .factions button:hover{background:rgba(255,255,255,.15)}
+.side-section{border-top:1px solid var(--border);padding:8px 18px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.side-pad{padding:6px 14px 14px;overflow-y:auto}
+.side-pad p{color:var(--muted);line-height:1.6;font-size:12.5px;margin-bottom:10px}
+.side-input{width:100%;background:var(--input);border:1px solid var(--border);color:var(--text-bright);padding:7px 10px;border-radius:4px;font-size:13px;outline:none;margin-bottom:8px}
+.side-input:focus{border-color:var(--accent)}
+.side-btn{width:100%;background:var(--accent);color:#fff;padding:7px 10px;border-radius:4px;font-size:13px;margin-bottom:8px;text-align:center}
+.side-btn:hover{background:#1177bb}
+.side-btn.ghost{background:var(--hover);color:var(--text)}
+.side-btn.ghost:hover{background:var(--active)}
+.search-result,.scm-row,.ext-row{padding:7px 10px;border-radius:6px;cursor:pointer;margin-bottom:2px}
+.search-result:hover,.scm-row:hover{background:var(--hover)}
+.search-result .rf{font-weight:600;color:var(--text-bright);font-size:12.5px}
+.search-result .rl{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scm-row{display:flex;justify-content:space-between;font-size:12.5px}
+.scm-row .st{color:#e2c08d;font-weight:700}
+.ext-row{display:flex;gap:10px;cursor:default;align-items:flex-start}
+.ext-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;color:#fff}
+.ext-row h4{font-size:13px;color:var(--text-bright)}
+.ext-row p{font-size:11.5px!important;margin:2px 0 6px!important}
+.ext-install{background:var(--accent);color:#fff;font-size:11px;padding:3px 10px;border-radius:3px}
+.ext-install.installed{background:var(--hover);color:var(--text)}
+.small{font-size:11.5px;color:var(--muted)}
+.kbd{background:var(--input);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;font-family:Consolas,monospace}
+
+/* ---------- Editor area ---------- */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--editor)}
+#tabs{display:flex;background:var(--sidebar);overflow-x:auto;flex-shrink:0;min-height:35px}
+#tabs::-webkit-scrollbar{height:3px}
+.tab{display:flex;align-items:center;gap:7px;padding:0 8px 0 14px;height:35px;background:var(--tab-inactive);color:var(--muted);cursor:pointer;font-size:13px;white-space:nowrap;border-right:1px solid var(--border);user-select:none}
+.tab.active{background:var(--tab-active);color:var(--text-bright)}
+.tab .fic{font-size:9px;font-weight:800;width:16px;height:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace}
+.tab .close{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent}
+.tab:hover .close,.tab.active .close{color:var(--muted)}
+.tab .close:hover{background:var(--hover);color:var(--text-bright)}
+.tab.dirty .close{color:var(--accent2)}
+#breadcrumb{padding:5px 16px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+#breadcrumb b{color:var(--text);font-weight:400}
+#editorSplit{flex:1;display:flex;min-height:0;position:relative}
+#editorWrap{flex:1;position:relative;min-width:0}
+#editor{position:absolute;inset:0}
+#fallbackEditor{position:absolute;inset:0;width:100%;height:100%;background:var(--editor);color:var(--text);border:none;outline:none;resize:none;padding:14px;font-family:Consolas,"Courier New",monospace;font-size:14px;line-height:1.6;display:none}
+#welcome{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow-y:auto}
+#welcome.show{display:flex}
+.vslogo{font-size:74px;font-weight:800;color:var(--accent);letter-spacing:-4px;line-height:1}
+#welcome h1{color:var(--text-bright);font-weight:300;font-size:30px;margin:12px 0 4px}
+#welcome h2{color:var(--muted);font-weight:300;font-size:16px;margin-bottom:26px}
+.welcome-actions{display:flex;flex-direction:column;gap:9px;min-width:min(320px,84vw);text-align:left}
+.welcome-actions h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:8px 0 2px}
+.welcome-actions button{text-align:left;color:var(--accent);font-size:14px;padding:5px 8px;border-radius:6px}
+.welcome-actions button:hover{background:var(--hover)}
+.shortcuts{margin-top:24px;color:var(--muted);font-size:12.5px;line-height:2;text-align:left}
+
+/* Preview */
+#previewPane{width:46%;min-width:260px;border-left:1px solid var(--border);display:none;flex-direction:column;background:#fff}
+#previewPane.open{display:flex}
+.preview-bar{height:36px;background:var(--sidebar);color:var(--text);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;flex-shrink:0}
+.preview-bar button{padding:4px 8px;border-radius:5px}
+.preview-bar button:hover{background:var(--hover)}
+.preview-bar label{display:flex;gap:5px;align-items:center;margin-left:auto;color:var(--muted)}
+#previewFrame{flex:1;border:none;background:#fff;width:100%}
+
+/* ---------- Panel / terminal ---------- */
+#panelResizer{height:4px;cursor:ns-resize;flex-shrink:0}
+#panelResizer:hover{background:var(--accent)}
+#panel{height:210px;background:var(--panel);border-top:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#panel.hidden{display:none}
+.panel-tabs{display:flex;gap:4px;padding:6px 12px 0;align-items:center}
+.panel-tabs button{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:6px 9px;border-bottom:1px solid transparent}
+.panel-tabs button.active{color:var(--text-bright);border-bottom-color:var(--accent2)}
+.panel-tabs .right{margin-left:auto;display:flex;gap:4px}
+.panel-tabs .right button{text-transform:none;letter-spacing:0;font-size:15px}
+.panel-body{flex:1;overflow:hidden;position:relative}
+.pane{position:absolute;inset:0;overflow-y:auto;padding:10px 16px;display:none;font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:1.55}
+.pane.active{display:block}
+#terminalPane{display:none;flex-direction:column}
+#terminalPane.active{display:flex}
+#termOut{flex:1;overflow-y:auto;padding:10px 16px 4px;white-space:pre-wrap;word-break:break-word}
+#termOut .dim{color:var(--muted)} #termOut .grn{color:var(--green)} #termOut .gold{color:var(--accent2)} #termOut .red{color:var(--danger)} #termOut .blu{color:#4ec9b0}
+.term-line{display:flex;gap:8px;padding:4px 16px 12px;align-items:flex-start}
+.term-prompt{color:var(--green);white-space:nowrap;font-family:Consolas,monospace;font-size:13px;padding-top:1px}
+#termIn{flex:1;background:transparent;border:none;outline:none;color:var(--text-bright);font-family:Consolas,monospace;font-size:13px}
+.log-info{color:var(--text)} .log-warn{color:var(--accent2)} .log-error{color:var(--danger)} .log-ok{color:var(--green)}
+
+/* ---------- Status bar ---------- */
+#statusbar{height:24px;background:var(--status);color:#fff;display:flex;align-items:center;font-size:12px;padding:0 6px;gap:2px;user-select:none;overflow:hidden;white-space:nowrap}
+#statusbar button{padding:2px 8px;height:24px;display:flex;align-items:center;gap:5px}
+#statusbar button:hover{background:rgba(255,255,255,.15)}
+#statusbar .spacer{flex:1}
+
+/* ---------- Palette / modal / toast ---------- */
+#paletteOverlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:200;justify-content:center;align-items:flex-start;padding-top:70px}
+#paletteOverlay.show{display:flex}
+#palette{width:min(620px,92vw);background:var(--sidebar);border:1px solid var(--border);border-radius:8px;box-shadow:0 16px 50px rgba(0,0,0,.5);overflow:hidden}
+#paletteInput{width:100%;background:var(--input);border:none;outline:none;color:var(--text-bright);padding:12px 14px;font-size:14px;border-bottom:1px solid var(--accent)}
+#paletteList{max-height:330px;overflow-y:auto;padding:6px}
+.pal-item{padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--text)}
+.pal-item.sel,.pal-item:hover{background:var(--accent);color:#fff}
+.pal-item .hint{margin-left:auto;font-size:11px;opacity:.7}
+#modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:300;align-items:center;justify-content:center;padding:18px}
+#modalOverlay.show{display:flex}
+#modal{width:min(420px,94vw);background:var(--sidebar);border:1px solid var(--border);border-radius:10px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+#modal h3{color:var(--text-bright);font-size:16px;margin-bottom:8px}
+#modal p{color:var(--muted);line-height:1.6;margin-bottom:12px;font-size:13px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.modal-btns button{padding:7px 16px;border-radius:5px;background:var(--hover);color:var(--text)}
+.modal-btns .primary{background:var(--accent);color:#fff}
+.modal-btns .danger{background:var(--danger);color:#fff}
+#toast{position:fixed;right:16px;bottom:38px;background:var(--sidebar);color:var(--text-bright);border:1px solid var(--border);border-left:3px solid var(--accent);padding:11px 16px;border-radius:8px;box-shadow:0 12px 34px rgba(0,0,0,.45);z-index:400;display:none;max-width:min(360px,88vw);font-size:13px;line-height:1.5}
+#sideResizer{width:4px;cursor:ew-resize;flex-shrink:0;margin-left:-2px;z-index:41}
+#sideResizer:hover{background:var(--accent)}
+
+@media(max-width:820px){
+  .menus{display:none}
+  #commandCenter{width:38vw;font-size:12px}
+  #sidebar{position:fixed;left:48px;top:38px;bottom:24px;box-shadow:14px 0 34px rgba(0,0,0,.4);width:min(280px,78vw)}
+  #sideResizer{display:none}
+  #previewPane{position:fixed;inset:38px 0 24px 0;width:100%;z-index:80}
+  #panel{height:180px}
+  .vslogo{font-size:56px}
+}
+</style>
+</head>
+<body>
+
+<div id="titlebar">
+  <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+  <div class="menus">
+    <button data-menu="file">File</button><button data-menu="edit">Edit</button>
+    <button data-menu="view">View</button><button data-menu="run">Run</button>
+    <button data-menu="terminal">Terminal</button><button data-menu="help">Help</button>
+  </div>
+  <button id="commandCenter">⌕ &nbsp;my-workspace — Search files (Ctrl+P)</button>
+  <div class="title-right">
+    <button id="toggleSidebarBtn" title="Toggle sidebar (Ctrl+B)">▣</button>
+    <button id="togglePanelBtn" title="Toggle panel (Ctrl+`)">▤</button>
+    <button class="run-btn" id="runBtn" title="Run / Preview">▶ Run</button>
+  </div>
+</div>
+
+<div id="workbench">
+  <div id="activitybar">
+    <button data-view="explorer" class="active" title="Explorer (Ctrl+Shift+E)">🗐<span class="badge-dot" id="fileCountBadge">4</span></button>
+    <button data-view="search" title="Search (Ctrl+Shift+F)">⌕</button>
+    <button data-view="scm" title="Source Control">⑂<span class="badge-dot" id="scmBadge" style="display:none">0</span></button>
+    <button data-view="run" title="Run and Debug">▶◈</button>
+    <button data-view="extensions" title="Extensions">⊞</button>
+    <div class="spacer"></div>
+    <button id="uploadBtnAct" title="Upload files from this device">⇪</button>
+    <button data-view="settings" title="Manage / Settings">⚙</button>
+  </div>
+
+  <aside id="sidebar">
+    <!-- Explorer -->
+    <div class="side-view active" id="view-explorer">
+      <div class="side-title">Explorer
+        <span class="actions">
+          <button id="newFileBtn" title="New File">🗋</button>
+          <button id="newFolderBtn" title="New Folder">🗀</button>
+          <button id="importBtn" title="Import files">⇪</button>
+          <button id="refreshBtn" title="Refresh">⟳</button>
+        </span>
+      </div>
+      <div class="workspace-name">▾ &nbsp;MY-WORKSPACE</div>
+      <div id="fileTree" tabindex="0"></div>
+      <div class="side-section">Outline</div>
+      <div class="side-pad"><p id="outlineText">Open a file to see its outline. HTML tags, CSS selectors and JS functions appear here as you code.</p></div>
+      <div class="side-section">Timeline</div>
+      <div class="side-pad"><p>● Local history is ON — every change auto-saves in this browser.</p></div>
+    </div>
+
+    <!-- Search -->
+    <div class="side-view" id="view-search">
+      <div class="side-title">Search</div>
+      <div class="side-pad">
+        <input class="side-input" id="searchInput" placeholder="Search in all files…">
+        <div id="searchResults"><p>Type to search every file in your workspace.</p></div>
+      </div>
+    </div>
+
+    <!-- Source control -->
+    <div class="side-view" id="view-scm">
+      <div class="side-title">Source Control</div>
+      <div class="side-pad">
+        <input class="side-input" id="commitMsg" placeholder="Message (Ctrl+Enter to commit)">
+        <button class="side-btn" id="commitBtn">✓ Commit</button>
+        <p class="small" id="commitInfo">0 commits on main</p>
+        <div class="side-section" style="border:none;padding-left:0">Changes</div>
+        <div id="scmList"><p>No changes. You're all committed. 🎉</p></div>
+      </div>
+    </div>
+
+    <!-- Run -->
+    <div class="side-view" id="view-run">
+      <div class="side-title">Run and Debug</div>
+      <div class="side-pad">
+        <button class="side-btn" id="runPreviewBtn">▶ Run HTML Preview</button>
+        <button class="side-btn ghost" id="runJsBtn">▶ Run JavaScript (Console)</button>
+        <button class="side-btn ghost" id="openTerminalBtn">Open Terminal</button>
+        <p><b style="color:var(--text-bright)">Tip:</b> open an <b>.html</b> file and press Run to see it live on the right. Turn on “Live” in the preview bar and it refreshes as you type.</p>
+        <p>Open a <b>.js</b> file and use “Run JavaScript” — your <span class="kbd">console.log()</span> output appears in the panel below.</p>
+      </div>
+    </div>
+
+    <!-- Extensions -->
+    <div class="side-view" id="view-extensions">
+      <div class="side-title">Extensions</div>
+      <div class="side-pad" id="extList"></div>
+    </div>
+
+    <!-- Settings -->
+    <div class="side-view" id="view-settings">
+      <div class="side-title">Manage</div>
+      <div class="side-pad">
+        <button class="side-btn ghost" id="themeBtn">🎨 Theme: Dark+</button>
+        <button class="side-btn ghost" id="fontBtn">A+ Editor Font Size</button>
+        <button class="side-btn ghost" id="wrapBtn">↩ Word Wrap: On</button>
+        <button class="side-btn ghost" id="minimapBtn">🗺 Minimap: On</button>
+        <button class="side-btn ghost" id="downloadBtn">⬇ Download Current File</button>
+        <button class="side-btn ghost" id="exportBtn">⇩ Export Workspace Backup</button>
+        <button class="side-btn ghost" id="importBackupBtn">⇧ Import Workspace Backup</button>
+        <button class="side-btn ghost" id="resetBtn" style="color:var(--danger)">🗑 Reset Workspace</button>
+        <p>Your files live in <b>this browser</b> on this device. Export a backup before switching browser/device, and download files you want to submit or upload to Google Drive.</p>
+      </div>
+    </div>
+  </aside>
+  <div id="sideResizer"></div>
+
+  <div id="main">
+    <div id="tabs"></div>
+    <div id="breadcrumb"><span>Open a file from Explorer to start coding</span></div>
+    <div id="editorSplit">
+      <div id="editorWrap">
+        <div id="editor"></div>
+        <textarea hidden id="fallbackEditor" spellcheck="false"></textarea>
+        <div id="welcome" class="show">
+          <div class="vslogo">&lt;/&gt;</div>
+          <h1>Visual Studio Code</h1>
+          <h2>Browser Edition — code on Chromebook &amp; phone</h2>
+          <div class="welcome-actions">
+            <h3>Start</h3>
+            <button id="wNew">🗋 New File…</button>
+            <button id="wUpload">⇪ Upload File from Device…</button>
+            <button id="wOpenHtml">▶ Open index.html &amp; Run Preview</button>
+            <h3>Recent</h3>
+            <button data-open="index.html">index.html</button>
+            <button data-open="style.css">style.css</button>
+            <button data-open="script.js">script.js</button>
+            <button data-open="README.md">README.md</button>
+          </div>
+          <div class="shortcuts">
+            <div><span class="kbd">Ctrl</span>+<span class="kbd">P</span> Quick Open &nbsp;·&nbsp; <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">P</span> Commands</div>
+            <div><span class="kbd">Ctrl</span>+<span class="kbd">S</span> Save (auto-saves too) &nbsp;·&nbsp; <span class="kbd">Ctrl</span>+<span class="kbd">`</span> Terminal</div>
+            <div><span class="kbd">Ctrl</span>+<span class="kbd">B</span> Toggle Sidebar &nbsp;·&nbsp; <span class="kbd">Alt</span>+<span class="kbd">Z</span> Word Wrap</div>
+            <div style="margin-top:8px">On Chromebook, <span class="kbd">Ctrl</span> works as normal. On phone, use the ▶ Run button and Explorer.</div>
+          </div>
+        </div>
+      </div>
+      <div id="previewPane">
+        <div class="preview-bar">
+          <b style="color:var(--text-bright)">Preview</b><span id="previewName">index.html</span>
+          <button id="previewRefresh">⟳</button>
+          <label><input type="checkbox" id="livePreview" checked> Live</label>
+          <button id="previewClose">✕</button>
+        </div>
+        <iframe id="previewFrame" title="HTML preview" sandbox="allow-scripts allow-modals"></iframe>
+      </div>
+    </div>
+
+    <div id="panelResizer"></div>
+    <div id="panel">
+      <div class="panel-tabs">
+        <button data-pane="problems" class="active">Problems <span id="probCount">0</span></button>
+        <button data-pane="output">Output</button>
+        <button data-pane="terminal">Terminal</button>
+        <span class="right">
+          <button id="clearPanelBtn" title="Clear">⊘</button>
+          <button id="closePanelBtn" title="Close panel">✕</button>
+        </span>
+      </div>
+      <div class="panel-body">
+        <div class="pane active" id="problemsPane">No problems have been detected in the workspace.</div>
+        <div class="pane" id="outputPane"></div>
+        <div class="pane" id="terminalPane">
+          <div id="termOut"></div>
+          <div class="term-line">
+            <span class="term-prompt">welbeck@browser:~/my-workspace$</span>
+            <input id="termIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type 'help' and press Enter">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="statusbar">
+  <button id="branchBtn">⑂ main*</button>
+  <button id="syncBtn" title="Your work auto-saves locally">⟳ Auto-save ON</button>
+  <button id="errorsBtn">⊘ 0 &nbsp; ⚠ 0</button>
+  <span class="spacer"></span>
+  <button id="posBtn">Ln 1, Col 1</button>
+  <button>Spaces: 2</button>
+  <button>UTF-8</button>
+  <button id="langBtn">{ } Plain Text</button>
+  <button id="saveStateBtn" style="color:#fff">● Saved</button>
+  <button id="bellBtn">🔔</button>
+</div>
+
+<div id="paletteOverlay"><div id="palette">
+  <input id="paletteInput" placeholder="Type a command or file name…">
+  <div id="paletteList"></div>
+</div></div>
+
+<div id="modalOverlay"><div id="modal">
+  <h3 id="modalTitle">Title</h3><p id="modalText"></p>
+  <input class="side-input" id="modalInput" style="display:none">
+  <div class="modal-btns">
+    <button id="modalCancel">Cancel</button>
+    <button id="modalOk" class="primary">OK</button>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+<input type="file" id="filePicker" multiple hidden>
+<input type="file" id="backupPicker" accept=".json,application/json" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+/* ================= Storage / FS ================= */
+var FS_KEY='welbeck-vscode-fs-v2', SET_KEY='welbeck-vscode-settings-v2', SNAP_KEY='welbeck-vscode-snapshot-v2', COMMIT_KEY='welbeck-vscode-commits-v2';
+var SEED={
+'index.html':'<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <title>My Page</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>Hello, Welbeck! 👋</h1>\n  <p>Edit index.html, style.css and script.js.</p>\n  <p>Press the green Run button (top right) to preview me live.</p>\n  <button id="btn">Click me</button>\n  <p id="msg"></p>\n  <script src="script.js"><\/script>\n</body>\n</html>\n',
+'style.css':'/* style.css — make it yours */\nbody {\n  font-family: Arial, sans-serif;\n  background: #0a2a5e;\n  color: white;\n  text-align: center;\n  padding: 40px 20px;\n}\n\nh1 {\n  color: #f5b301;\n}\n\nbutton {\n  background: #f5b301;\n  border: none;\n  padding: 12px 26px;\n  border-radius: 999px;\n  font-size: 16px;\n  font-weight: bold;\n  cursor: pointer;\n}\n',
+'script.js':'// script.js — try changing the message, then Run again\nconsole.log("Hello from script.js!");\n\ndocument.getElementById("btn").addEventListener("click", function () {\n  document.getElementById("msg").textContent = "You clicked the button! 🎉 It works.";\n});\n',
+'README.md':'# My Workspace\n\nWelcome to your browser VS Code, Welbeck.\n\n## How to use\n- Tap a file on the left to open it\n- Press **Run** (top right) to preview HTML live\n- Everything auto-saves in this browser\n- Use Settings (gear, bottom-left) to download files or export a backup\n\n## Files\n- `index.html` — your web page\n- `style.css` — page styles\n- `script.js` — page JavaScript\n\n> Tip: create homework files like `homework 4.html` with the New File button, code them here, then Download and upload to Google Drive.\n'
+};
+function loadFS(){ try{var raw=localStorage.getItem(FS_KEY); if(raw){var p=JSON.parse(raw); if(p && Object.keys(p).length) return p;}}catch(e){} return JSON.parse(JSON.stringify(SEED)); }
+function loadSettings(){ try{return JSON.parse(localStorage.getItem(SET_KEY))||{};}catch(e){return {};} }
+var fs=loadFS();
+var settings=Object.assign({theme:'dark',fontSize:14,wrap:true,minimap:true},loadSettings());
+var folders={}; Object.keys(fs).forEach(function(p){var parts=p.split('/'); for(var i=1;i<parts.length;i++) folders[parts.slice(0,i).join('/')] = true;});
+var openTabs=[], activeFile=null, commits=parseInt(localStorage.getItem(COMMIT_KEY)||'0',10);
+var snapshot={}; try{snapshot=JSON.parse(localStorage.getItem(SNAP_KEY)||'{}');}catch(e){}
+var saveTimer=null;
+
+function saveFS(){ localStorage.setItem(FS_KEY,JSON.stringify(fs)); localStorage.setItem(SET_KEY,JSON.stringify(settings)); markSaved(); updateBadges(); renderSCM(); }
+function markDirty(){ $('#saveStateBtn').textContent='● Unsaved…'; clearTimeout(saveTimer); saveTimer=setTimeout(saveFS,450); }
+function markSaved(){ $('#saveStateBtn').textContent='● Saved'; }
+function toast(msg,ms){ var t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(function(){t.style.display='none';},ms||3400); }
+function log(kind,msg){ var o=$('#outputPane'); var d=document.createElement('div'); d.className='log-'+kind; d.textContent='['+new Date().toLocaleTimeString()+'] '+msg; o.appendChild(d); o.scrollTop=o.scrollHeight; }
+function extOf(p){ var m=p.toLowerCase().match(/\.([a-z0-9]+)$/); return m?m[1]:''; }
+function langOf(p){ var e=extOf(p); return {html:'html',htm:'html',css:'css',js:'javascript',mjs:'javascript',json:'json',md:'markdown',py:'python',txt:'plaintext',xml:'xml',java:'java',cpp:'cpp',c:'cpp',php:'php',sql:'sql'}[e]||'plaintext'; }
+function iconOf(p){
+  var e=extOf(p);
+  var map={html:['</>','#e34c26'],htm:['</>','#e34c26'],css:['#','#42a5f5'],js:['JS','#f5d76e'],json:['{}','#f5b301'],md:['M↓','#42a5f5'],py:['Py','#4b8bbe'],txt:['≡','#aaa'],png:['🖼','#a074c4'],jpg:['🖼','#a074c4']};
+  var d=map[e]||['◆','#8b8b8b']; return {t:d[0],c:d[1]};
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ================= Modal ================= */
+var modalCb=null, modalMode='input';
+function showModal(o){ modalMode=o.mode||'input'; $('#modalTitle').textContent=o.title||''; $('#modalText').textContent=o.text||''; var inp=$('#modalInput'); inp.style.display=modalMode==='input'?'block':'none'; inp.value=o.value||''; inp.placeholder=o.placeholder||''; var ok=$('#modalOk'); ok.textContent=o.okText||'OK'; ok.className=o.danger?'danger':'primary'; modalCb=o.onOk||null; $('#modalOverlay').classList.add('show'); if(modalMode==='input') setTimeout(function(){inp.focus();inp.select();},50); }
+function hideModal(){ $('#modalOverlay').classList.remove('show'); modalCb=null; }
+$('#modalCancel').onclick=hideModal;
+$('#modalOk').onclick=function(){ var v=$('#modalInput').value.trim(); var cb=modalCb; hideModal(); if(cb) cb(v); };
+$('#modalInput').addEventListener('keydown',function(e){ if(e.key==='Enter') $('#modalOk').click(); if(e.key==='Escape') hideModal(); });
+
+/* ================= Tree ================= */
+function buildTree(){
+  var root={_files:[],_dirs:{}};
+  Object.keys(fs).sort().forEach(function(path){
+    var parts=path.split('/'); var node=root;
+    for(var i=0;i<parts.length-1;i++){ if(!node._dirs[parts[i]]) node._dirs[parts[i]]={_files:[],_dirs:{}}; node=node._dirs[parts[i]]; }
+    node._files.push(path);
+  });
+  Object.keys(folders).forEach(function(f){
+    var parts=f.split('/'); var node=root;
+    parts.forEach(function(part){ if(!node._dirs[part]) node._dirs[part]={_files:[],_dirs:{}}; node=node._dirs[part]; });
+  });
+  return root;
+}
+var collapsed={};
+function renderTree(){
+  var tree=$('#fileTree'); tree.innerHTML='';
+  function renderNode(node,depth,pathPrefix){
+    Object.keys(node._dirs).sort().forEach(function(name){
+      var full=pathPrefix?pathPrefix+'/'+name:name; var isOpen=!collapsed[full];
+      var row=document.createElement('div'); row.className='tree-row'; row.style.paddingLeft=(depth*14+8)+'px';
+      row.innerHTML='<span class="chev'+(isOpen?' open':'')+'">›</span><span class="fic" style="background:#f5b30122;color:#f5b301">🗀</span><span class="fname">'+esc(name)+'</span><span class="factions"><button title="New file in folder">🗋</button><button title="Delete folder">🗑</button></span>';
+      (function(full,name){
+        row.querySelector('.factions').children[0].onclick=function(e){e.stopPropagation(); promptNewFile(full+'/');};
+        row.querySelector('.factions').children[1].onclick=function(e){e.stopPropagation(); deleteFolder(full);};
+        row.onclick=function(){ collapsed[full]=isOpen; renderTree(); };
+      })(full,name);
+      tree.appendChild(row);
+      if(isOpen) renderNode(node._dirs[name],depth+1,full);
+    });
+    node._files.forEach(function(path){
+      var name=path.split('/').pop(); var ic=iconOf(path);
+      var row=document.createElement('div'); row.className='tree-row'+(path===activeFile?' selected':''); row.style.paddingLeft=(depth*14+24)+'px';
+      row.innerHTML='<span class="fic" style="background:'+ic.c+'22;color:'+ic.c+'">'+esc(ic.t)+'</span><span class="fname">'+esc(name)+'</span><span class="factions"><button title="Rename">✎</button><button title="Delete">🗑</button></span>';
+      (function(path){
+        row.querySelector('.factions').children[0].onclick=function(e){e.stopPropagation(); renameFile(path);};
+        row.querySelector('.factions').children[1].onclick=function(e){e.stopPropagation(); deleteFile(path);};
+        row.onclick=function(){ openFile(path); if(window.innerWidth<=820 && !$('#sidebar').classList.contains('keep')){} };
+      })(path);
+      tree.appendChild(row);
+    });
+  }
+  renderNode(buildTree(),0,'');
+  updateBadges();
+}
+function updateBadges(){ var n=Object.keys(fs).length; $('#fileCountBadge').textContent=n; var changes=changedFiles().length; var b=$('#scmBadge'); b.style.display=changes?'flex':'none'; b.textContent=changes; $('#commitInfo').textContent=commits+' commit'+(commits===1?'':'s')+' on main'; }
+function changedFiles(){ var out=[]; var keys={}; Object.keys(fs).forEach(function(k){keys[k]=1}); Object.keys(snapshot).forEach(function(k){keys[k]=1}); Object.keys(keys).forEach(function(k){ if(fs[k]!==snapshot[k]) out.push(k); }); return out; }
+function renderSCM(){
+  var list=$('#scmList'); var ch=changedFiles();
+  if(!ch.length){ list.innerHTML='<p>No changes. You\'re all committed. 🎉</p>'; updateBadges(); return; }
+  list.innerHTML='';
+  ch.forEach(function(p){ var d=document.createElement('div'); d.className='scm-row'; var st=!snapshot.hasOwnProperty(p)?'U':(!fs.hasOwnProperty(p)?'D':'M'); d.innerHTML='<span>'+esc(p)+'</span><span class="st">'+st+'</span>'; d.onclick=function(){ if(fs[p]!=null) openFile(p); }; list.appendChild(d); });
+  updateBadges();
+}
+
+/* ================= Editor (Monaco + fallback) ================= */
+var editor=null, usingMonaco=false, models={};
+function modelFor(path){
+  if(models[path]) return models[path];
+  var m=monaco.editor.createModel(fs[path]||'', langOf(path), monaco.Uri.file(path));
+  m.onDidChangeContent(function(){ if(path===activeFile){ fs[path]=m.getValue(); markDirty(); updateOutline(); if(isLiveHtml()) refreshPreview(); }});
+  models[path]=m; return m;
+}
+function initFallback(){
+  usingMonaco=false; var ta=$('#fallbackEditor'); ta.hidden=false; ta.style.display='block'; $('#editor').style.display='none';
+  ta.addEventListener('input',function(){ if(activeFile){ fs[activeFile]=ta.value; markDirty(); updateOutline(); if(isLiveHtml()) refreshPreview(); }});
+  ta.addEventListener('keyup',updatePosFallback); ta.addEventListener('click',updatePosFallback);
+  log('warn','Monaco CDN could not load — using the built-in fallback editor. Coding still works fully.');
+}
+function updatePosFallback(){ var ta=$('#fallbackEditor'); var upto=ta.value.substring(0,ta.selectionStart); var ln=upto.split('\n').length; var col=upto.length-upto.lastIndexOf('\n'); $('#posBtn').textContent='Ln '+ln+', Col '+col; }
+function initEditor(){
+  var tries=0;
+  (function wait(){
+    if(window.monaco && monaco.editor){ createMonaco(); return; }
+    if(window.require){ try{ require.config({paths:{vs:'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs'}}); require(['vs/editor/editor.main'],function(){ createMonaco(); },function(){ initFallback(); }); return; }catch(e){} }
+    if(++tries>40){ initFallback(); return; }
+    setTimeout(wait,150);
+  })();
+}
+function createMonaco(){
+  usingMonaco=true;
+  var theme=settings.theme==='light'?'vs':(settings.theme==='hc'?'hc-black':'vs-dark');
+  editor=monaco.editor.create($('#editor'),{theme:theme,automaticLayout:true,fontSize:settings.fontSize,minimap:{enabled:settings.minimap},wordWrap:settings.wrap?'on':'off',scrollBeyondLastLine:false,tabSize:2,fontFamily:'Consolas,"Courier New",monospace',padding:{top:10}});
+  editor.onDidChangeCursorPosition(function(e){ $('#posBtn').textContent='Ln '+e.position.lineNumber+', Col '+e.position.column; });
+  editor.onDidChangeModelDecorations(function(){ updateProblems(); });
+  editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.KeyS,function(){ saveFS(); toast('Saved ✓'); });
+  if(activeFile) editor.setModel(modelFor(activeFile));
+  log('ok','Monaco editor ready — the real VS Code editor engine.');
+}
+function editorValue(){ if(!activeFile) return ''; return usingMonaco&&editor?editor.getValue():( $('#fallbackEditor').value ); }
+function setEditorValue(path){
+  if(usingMonaco&&editor){ editor.setModel(modelFor(path)); }
+  else { var ta=$('#fallbackEditor'); ta.hidden=false; ta.style.display='block'; ta.value=fs[path]||''; }
+}
+
+/* ================= Tabs / open files ================= */
+function openFile(path){
+  if(fs[path]==null) return;
+  if(openTabs.indexOf(path)===-1) openTabs.push(path);
+  activeFile=path; setEditorValue(path); renderTabs(); renderTree(); updateBreadcrumb(); updateOutline();
+  $('#welcome').classList.remove('show'); $('#langBtn').textContent='{ } '+(langOf(path)==='plaintext'?'Plain Text':langOf(path));
+  if(usingMonaco&&editor) $('#posBtn').textContent='Ln 1, Col 1'; else updatePosFallback();
+  updateProblems();
+}
+function closeTab(path){
+  var i=openTabs.indexOf(path); if(i>-1) openTabs.splice(i,1);
+  if(activeFile===path){ activeFile=openTabs[Math.max(0,i-1)]||null; if(activeFile){ setEditorValue(activeFile); } }
+  renderTabs(); renderTree(); updateBreadcrumb();
+  if(!activeFile){ $('#welcome').classList.add('show'); if(usingMonaco&&editor) editor.setModel(null); else {$('#fallbackEditor').value=''; $('#fallbackEditor').style.display='none';} }
+  else { $('#langBtn').textContent='{ } '+langOf(activeFile); }
+}
+function renderTabs(){
+  var wrap=$('#tabs'); wrap.innerHTML='';
+  openTabs.forEach(function(path){
+    var name=path.split('/').pop(); var ic=iconOf(path);
+    var t=document.createElement('div'); t.className='tab'+(path===activeFile?' active':'');
+    t.innerHTML='<span class="fic" style="background:'+ic.c+'22;color:'+ic.c+'">'+esc(ic.t)+'</span><span>'+esc(name)+'</span><button class="close">×</button>';
+    t.querySelector('.close').onclick=function(e){e.stopPropagation(); closeTab(path);};
+    t.onclick=function(){ openFile(path); };
+    wrap.appendChild(t);
+  });
+}
+function updateBreadcrumb(){
+  var b=$('#breadcrumb');
+  if(!activeFile){ b.innerHTML='<span>Open a file from Explorer to start coding</span>'; return; }
+  var parts=activeFile.split('/'); b.innerHTML=parts.map(function(p,i){return (i?'<span>›</span>':'')+'<b>'+esc(p)+'</b>';}).join('')+'<span style="margin-left:auto" class="small">'+esc(langOf(activeFile))+' · auto-saved locally</span>';
+}
+function updateOutline(){
+  var el=$('#outlineText'); if(!activeFile){ el.textContent='Open a file to see its outline.'; return; }
+  var code=fs[activeFile]||''; var found=[];
+  var re;
+  if(langOf(activeFile)==='html'){ re=/<\/?([a-zA-Z][a-zA-Z0-9]*)/g; }
+  else if(langOf(activeFile)==='javascript'){ re=/(?:function\s+([A-Za-z_$][\w$]*)|const\s+([A-Za-z_$][\w$]*)\s*=)/g; }
+  else if(langOf(activeFile)==='css'){ re=/([.#]?[A-Za-z][\w-]*)\s*\{/g; }
+  var m; while((m=re.exec(code))&&found.length<18){ found.push(m[1]||m[2]); }
+  el.innerHTML=found.length?found.map(function(f){return '<div>◇ '+esc(f)+'</div>';}).join(''):'No symbols found in this file yet.';
+}
+
+/* ================= File ops ================= */
+function validateName(name){ if(!name) return 'Please enter a name.'; if(name.indexOf('..')===0) return 'Invalid name.'; return null; }
+function promptNewFile(prefix){
+  showModal({title:'New File',text:'Examples: homework 4.html · src/app.js · notes.txt',placeholder:'filename.html',onOk:function(v){
+    var err=validateName(v); if(err){toast(err);return;}
+    var path=(prefix||'')+v.replace(/^\/+/,'');
+    if(fs[path]!=null){ toast('That file already exists.'); return; }
+    fs[path]=''; var parts=path.split('/'); for(var i=1;i<parts.length;i++) folders[parts.slice(0,i).join('/')]=true;
+    saveFS(); renderTree(); openFile(path); toast('Created '+path);
+  }});
+}
+function promptNewFolder(){
+  showModal({title:'New Folder',placeholder:'folder-name',onOk:function(v){
+    var err=validateName(v); if(err){toast(err);return;}
+    folders[v.replace(/^\/+|\/+$/g,'')]=true; saveFS(); renderTree(); toast('Folder created: '+v);
+  }});
+}
+function renameFile(path){
+  showModal({title:'Rename File',text:path,value:path,onOk:function(v){
+    var err=validateName(v); if(err){toast(err);return;} if(v===path) return;
+    if(fs[v]!=null){ toast('A file with that name exists.'); return; }
+    fs[v]=fs[path]; delete fs[path]; if(models[path]){ models[path].dispose(); delete models[path]; }
+    openTabs=openTabs.map(function(t){return t===path?v:t;}); if(activeFile===path) activeFile=v;
+    var parts=v.split('/'); for(var i=1;i<parts.length;i++) folders[parts.slice(0,i).join('/')]=true;
+    saveFS(); renderTree(); renderTabs(); if(activeFile) openFile(activeFile); toast('Renamed to '+v);
+  }});
+}
+function deleteFile(path){
+  showModal({mode:'confirm',title:'Delete File',text:'Delete "'+path+'"? This cannot be undone.',okText:'Delete',danger:true,onOk:function(){
+    delete fs[path]; if(models[path]){models[path].dispose(); delete models[path];}
+    closeTabSilent(path); saveFS(); renderTree(); toast('Deleted '+path);
+  }});
+}
+function deleteFolder(full){
+  showModal({mode:'confirm',title:'Delete Folder',text:'Delete folder "'+full+'" and everything inside it?',okText:'Delete',danger:true,onOk:function(){
+    Object.keys(fs).forEach(function(p){ if(p===full||p.indexOf(full+'/')===0){ delete fs[p]; if(models[p]){models[p].dispose(); delete models[p];} closeTabSilent(p);} });
+    Object.keys(folders).forEach(function(f){ if(f===full||f.indexOf(full+'/')===0) delete folders[f]; });
+    saveFS(); renderTree(); toast('Folder deleted');
+  }});
+}
+function closeTabSilent(path){ var i=openTabs.indexOf(path); if(i>-1) openTabs.splice(i,1); if(activeFile===path){ activeFile=openTabs[0]||null; if(activeFile) setEditorValue(activeFile); else $('#welcome').classList.add('show'); } renderTabs(); updateBreadcrumb(); }
+
+/* ================= Preview / Run ================= */
+function isHtml(p){ return /html?$/i.test(p||''); }
+function isLiveHtml(){ return $('#previewPane').classList.contains('open') && $('#livePreview').checked && activeFile && isHtml(activeFile); }
+function buildPreviewHtml(html){
+  var css=fs['style.css']||'', js=fs['script.js']||'';
+  var out=html;
+  if(out.indexOf('style.css')>-1 && css) out=out.replace(/<link[^>]*style\.css[^>]*>/i,'<style>\n'+css+'\n</style>');
+  if(out.indexOf('script.js')>-1 && js) out=out.replace(/<script[^>]*script\.js[^>]*><\/script>/i,'<script>\n'+js.replace(/<\/script>/gi,'<\\/script>')+'\n<\/script>');
+  return out;
+}
+function refreshPreview(){
+  if(!activeFile||!isHtml(activeFile)) return;
+  $('#previewName').textContent=activeFile;
+  $('#previewFrame').srcdoc=buildPreviewHtml(fs[activeFile]||'');
+}
+function openPreview(){
+  var target=(activeFile&&isHtml(activeFile))?activeFile:(fs['index.html']!=null?'index.html':Object.keys(fs).filter(isHtml)[0]);
+  if(!target){ toast('No HTML file found. Create one first — e.g. page.html'); return; }
+  if(target!==activeFile) openFile(target);
+  $('#previewPane').classList.add('open'); refreshPreview(); showPane('output'); log('info','Preview running: '+target);
+}
+function runCurrent(){
+  if(!activeFile){ openPreview(); return; }
+  if(isHtml(activeFile)){ openPreview(); toast('▶ Preview running'); }
+  else if(langOf(activeFile)==='javascript'){ runJS(); }
+  else if(langOf(activeFile)==='css'){ toast('CSS has nothing to run alone — open index.html and press Run ▶'); openPreview(); }
+  else { toast('Nothing runnable for .'+extOf(activeFile)+' — try an .html or .js file'); }
+}
+function runJS(){
+  if(!activeFile||langOf(activeFile)!=='javascript'){ toast('Open a .js file first'); return; }
+  showPane('output'); log('info','Running '+activeFile+' …');
+  var logs=[]; var sandboxConsole={log:function(){logs.push(['log',Array.prototype.map.call(arguments,String).join(' ')]);},warn:function(){logs.push(['warn',Array.prototype.map.call(arguments,String).join(' ')]);},error:function(){logs.push(['error',Array.prototype.map.call(arguments,String).join(' ')]);}};
+  try{ new Function('console', fs[activeFile]||'')(sandboxConsole); }
+  catch(e){ logs.push(['error',e.name+': '+e.message]); }
+  if(!logs.length) log('warn','(no console output — add console.log("hi") to your JS)');
+  logs.forEach(function(l){ log(l[0]==='log'?'ok':l[0], 'console.'+l[0]+': '+l[1]); });
+  switchPanelTab('output');
+}
+
+/* ================= Panel ================= */
+function showPane(name){
+  $('#panel').classList.remove('hidden');
+  if(name) switchPanelTab(name);
+}
+function switchPanelTab(name){
+  $$('.panel-tabs [data-pane]').forEach(function(b){ b.classList.toggle('active',b.dataset.pane===name); });
+  $('#problemsPane').classList.toggle('active',name==='problems');
+  $('#outputPane').classList.toggle('active',name==='output');
+  var tp=$('#terminalPane'); tp.classList.toggle('active',name==='terminal');
+  if(name==='terminal') setTimeout(function(){$('#termIn').focus();},40);
+}
+$$('.panel-tabs [data-pane]').forEach(function(b){ b.onclick=function(){ switchPanelTab(b.dataset.pane); }; });
+$('#closePanelBtn').onclick=function(){ $('#panel').classList.add('hidden'); };
+$('#clearPanelBtn').onclick=function(){ $('#outputPane').innerHTML=''; $('#problemsPane').textContent='No problems have been detected in the workspace.'; $('#termOut').innerHTML=''; };
+function updateProblems(){
+  var n=0;
+  if(usingMonaco&&editor&&activeFile){ var model=editor.getModel(); if(model) n=monaco.editor.getModelMarkers({owner:'*'}).length; }
+  $('#probCount').textContent=n; $('#errorsBtn').innerHTML='⊘ '+n+' &nbsp; ⚠ 0';
+  if(!n) $('#problemsPane').textContent='No problems have been detected in the workspace.';
+}
+
+/* ================= Terminal ================= */
+var termHist=[], termIdx=0;
+function termPrint(html){ var o=$('#termOut'); var d=document.createElement('div'); d.innerHTML=html; o.appendChild(d); o.scrollTop=o.scrollHeight; }
+function termWelcome(){
+  termPrint('<span class="gold">Welcome to your browser terminal</span> — this workspace lives in your browser.');
+  termPrint('<span class="dim">Type</span> <span class="blu">help</span> <span class="dim">to see commands. Try:</span> <span class="blu">ls</span>, <span class="blu">cat index.html</span>, <span class="blu">open script.js</span>, <span class="blu">run</span>');
+}
+function termCmd(raw){
+  var cmd=raw.trim(); termPrint('<span class="grn">welbeck@browser:~/my-workspace$</span> '+esc(cmd));
+  if(!cmd) return;
+  termHist.push(cmd); termIdx=termHist.length;
+  var parts=cmd.split(/\s+/); var c=parts[0].toLowerCase(); var arg=parts.slice(1).join(' ');
+  if(c==='help') termPrint('Commands: <span class="blu">ls</span> · <span class="blu">cat &lt;file&gt;</span> · <span class="blu">open &lt;file&gt;</span> · <span class="blu">new &lt;file&gt;</span> · <span class="blu">run</span> · <span class="blu">clear</span> · <span class="blu">date</span> · <span class="blu">pwd</span> · <span class="blu">whoami</span> · <span class="blu">echo …</span>');
+  else if(c==='ls') termPrint(Object.keys(fs).sort().map(esc).join(' &nbsp; ')||'(empty workspace)');
+  else if(c==='pwd') termPrint('/home/welbeck/my-workspace (stored in this browser)');
+  else if(c==='whoami') termPrint('welbeck — GCTU, Computer Science Cyber Security, Level 200 🚀');
+  else if(c==='date') termPrint(esc(new Date().toString()));
+  else if(c==='clear') $('#termOut').innerHTML='';
+  else if(c==='echo') termPrint(esc(arg));
+  else if(c==='cat'){ if(fs[arg]==null) termPrint('<span class="red">cat: '+esc(arg)+': No such file. Try ls</span>'); else termPrint(esc(fs[arg]).replace(/\n/g,'<br>')); }
+  else if(c==='open'){ if(fs[arg]==null) termPrint('<span class="red">open: no such file</span>'); else { openFile(arg); termPrint('Opened '+esc(arg)); } }
+  else if(c==='new'){ if(!arg) termPrint('<span class="red">Usage: new filename.html</span>'); else if(fs[arg]!=null) termPrint('<span class="red">File already exists</span>'); else { fs[arg]=''; saveFS(); renderTree(); openFile(arg); termPrint('Created '+esc(arg)); } }
+  else if(c==='run'){ runCurrent(); termPrint('Running… check the preview / Output tab'); }
+  else termPrint('<span class="red">command not found:</span> '+esc(c)+' — type <span class="blu">help</span>');
+}
+$('#termIn').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ termCmd(this.value); this.value=''; }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); if(termIdx>0){ termIdx--; this.value=termHist[termIdx]||''; } }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); if(termIdx<termHist.length){ termIdx++; this.value=termHist[termIdx]||''; } }
+});
+
+/* ================= Search ================= */
+$('#searchInput').addEventListener('input',function(){
+  var q=this.value.trim().toLowerCase(); var box=$('#searchResults');
+  if(!q){ box.innerHTML='<p>Type to search every file in your workspace.</p>'; return; }
+  var hits=[];
+  Object.keys(fs).forEach(function(p){ (fs[p]||'').split('\n').forEach(function(line,i){ if(line.toLowerCase().indexOf(q)>-1) hits.push({p:p,ln:i+1,txt:line.trim().slice(0,90)}); }); });
+  if(!hits.length){ box.innerHTML='<p>No results for "'+esc(q)+'"</p>'; return; }
+  box.innerHTML='';
+  hits.slice(0,60).forEach(function(h){ var d=document.createElement('div'); d.className='search-result'; d.innerHTML='<div class="rf">'+esc(h.p)+' : '+h.ln+'</div><div class="rl">'+esc(h.txt)+'</div>'; d.onclick=function(){ openFile(h.p); }; box.appendChild(d); });
+});
+
+/* ================= SCM ================= */
+$('#commitBtn').onclick=function(){
+  snapshot=JSON.parse(JSON.stringify(fs)); localStorage.setItem(SNAP_KEY,JSON.stringify(snapshot)); commits++; localStorage.setItem(COMMIT_KEY,String(commits));
+  var msg=$('#commitMsg').value.trim(); $('#commitMsg').value=''; renderSCM(); log('ok','Committed'+(msg?': "'+msg+'"':'')+' (commit #'+commits+')'); toast('✓ Committed on main');
+};
+$('#commitMsg').addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) $('#commitBtn').click(); });
+
+/* ================= Extensions ================= */
+var EXTS=[
+ {n:'Prettier',d:'Code formatter for HTML, CSS & JS',i:'✦',c:'#56b3b4',id:'prettier'},
+ {n:'Live Server',d:'Launch pages with live reload',i:'⚡',c:'#e34c26',id:'liveserver'},
+ {n:'Python',d:'Python language support',i:'Py',c:'#3776ab',id:'python'},
+ {n:'ESLint',d:'Find and fix JavaScript problems',i:'ES',c:'#4b32c3',id:'eslint'},
+ {n:'Material Icon Theme',d:'Beautiful file icons',i:'◆',c:'#90a4ae',id:'icons'},
+ {n:'GitLens',d:'Supercharge Git inside VS Code',i:'⑂',c:'#6c3df5',id:'gitlens'}
+];
+var installed={}; try{installed=JSON.parse(localStorage.getItem('welbeck-vscode-exts')||'{}');}catch(e){}
+function renderExts(){
+  var box=$('#extList'); box.innerHTML='';
+  EXTS.forEach(function(x){
+    var d=document.createElement('div'); d.className='ext-row';
+    d.innerHTML='<div class="ext-icon" style="background:'+x.c+'">'+x.i+'</div><div style="flex:1"><h4>'+x.n+'</h4><p>'+x.d+'</p><button class="ext-install'+(installed[x.id]?' installed':'')+'">'+(installed[x.id]?'Installed ✓':'Install')+'</button></div>';
+    d.querySelector('button').onclick=function(){ installed[x.id]=!installed[x.id]; localStorage.setItem('welbeck-vscode-exts',JSON.stringify(installed)); renderExts(); toast(installed[x.id]?x.n+' installed ✓':x.n+' uninstalled'); if(x.id==='liveserver'&&installed[x.id]) $('#livePreview').checked=true; };
+    box.appendChild(d);
+  });
+  var note=document.createElement('p'); note.style.marginTop='10px'; note.textContent='Demo extension gallery — installs are remembered on this device. Live Server = the Live preview checkbox.'; box.appendChild(note);
+}
+
+/* ================= Import / download / backup ================= */
+function download(name,content,type){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type:type||'text/plain'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},400); }
+function importFiles(fileList){
+  Array.prototype.forEach.call(fileList,function(f){
+    var reader=new FileReader();
+    reader.onload=function(){ fs[f.name]=String(reader.result); openTabs.indexOf(f.name)===-1&&openTabs.push(f.name); saveFS(); renderTree(); openFile(f.name); toast('Imported '+f.name); };
+    reader.onerror=function(){ toast('Could not read '+f.name); };
+    reader.readAsText(f);
+  });
+}
+$('#filePicker').addEventListener('change',function(){ importFiles(this.files); this.value=''; });
+$('#backupPicker').addEventListener('change',function(){
+  var f=this.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){ try{ var data=JSON.parse(r.result); if(!data||typeof data!=='object') throw 0; fs=data; Object.keys(models).forEach(function(k){models[k].dispose();}); models={}; openTabs=[]; activeFile=null; $('#welcome').classList.add('show'); saveFS(); renderTree(); renderTabs(); updateBreadcrumb(); toast('Workspace backup restored ✓'); }catch(e){ toast('That backup file looks invalid.'); } }; r.readAsText(f); this.value='';
+});
+
+/* ================= Palette ================= */
+var palMode='files', palItems=[], palSel=0;
+var COMMANDS=[
+ {t:'> New File…',hint:'Ctrl+N flow',fn:function(){promptNewFile('');}},
+ {t:'> Upload File from Device…',fn:function(){$('#filePicker').click();}},
+ {t:'> Run / Preview HTML',hint:'▶',fn:openPreview},
+ {t:'> Run JavaScript in Console',fn:runJS},
+ {t:'> Toggle Terminal',hint:'Ctrl+`',fn:function(){var p=$('#panel'); p.classList.toggle('hidden'); if(!p.classList.contains('hidden')) switchPanelTab('terminal');}},
+ {t:'> Toggle Sidebar',hint:'Ctrl+B',fn:toggleSidebar},
+ {t:'> Theme: Dark+ / Light+ / High Contrast',fn:cycleTheme},
+ {t:'> Download Current File',fn:function(){ if(activeFile) download(activeFile.split('/').pop(),fs[activeFile]); else toast('Open a file first'); }},
+ {t:'> Export Workspace Backup (JSON)',fn:function(){ download('my-workspace-backup.json',JSON.stringify(fs,null,2),'application/json'); }},
+ {t:'> Go to File… (Quick Open)',hint:'Ctrl+P',fn:function(){openPalette('files');}}
+];
+function openPalette(mode){
+  palMode=mode; $('#paletteOverlay').classList.add('show');
+  var inp=$('#paletteInput'); inp.value=''; inp.placeholder=mode==='commands'?'Type a command… (try "run", "theme", "download")':'Type a file name…';
+  renderPalette(''); setTimeout(function(){inp.focus();},30);
+}
+function renderPalette(q){
+  q=(q||'').replace(/^>/,'').trim().toLowerCase();
+  palItems=(palMode==='commands'?COMMANDS:COMMANDS.concat(Object.keys(fs).sort().map(function(p){return {t:p,f:p,fn:function(){openFile(p);}};})))
+    .filter(function(it){ return !q||it.t.toLowerCase().indexOf(q)>-1; });
+  if(palMode==='files') palItems=palItems.filter(function(it){return !!it.f;}).concat(q?COMMANDS.filter(function(it){return it.t.toLowerCase().indexOf(q)>-1;}):[]);
+  palSel=0; var list=$('#paletteList'); list.innerHTML='';
+  if(!palItems.length){ list.innerHTML='<div class="pal-item">No results</div>'; return; }
+  palItems.forEach(function(it,i){ var d=document.createElement('div'); d.className='pal-item'+(i===palSel?' sel':''); d.innerHTML='<span>'+esc(it.t)+'</span>'+(it.hint?'<span class="hint">'+esc(it.hint)+'</span>':''); d.onclick=function(){ closePalette(); it.fn(); }; list.appendChild(d); });
+}
+function closePalette(){ $('#paletteOverlay').classList.remove('show'); }
+$('#paletteInput').addEventListener('input',function(){ renderPalette(this.value); });
+$('#paletteInput').addEventListener('keydown',function(e){
+  if(e.key==='Escape') closePalette();
+  if(e.key==='ArrowDown'){ e.preventDefault(); palSel=Math.min(palSel+1,palItems.length-1); renderPaletteKeep(); }
+  if(e.key==='ArrowUp'){ e.preventDefault(); palSel=Math.max(palSel-1,0); renderPaletteKeep(); }
+  if(e.key==='Enter'&&palItems[palSel]){ var fn=palItems[palSel].fn; closePalette(); fn(); }
+});
+function renderPaletteKeep(){ $$('#paletteList .pal-item').forEach(function(el,i){ el.classList.toggle('sel',i===palSel); }); }
+$('#paletteOverlay').addEventListener('click',function(e){ if(e.target===this) closePalette(); });
+$('#commandCenter').onclick=function(){ openPalette('files'); };
+
+/* ================= Views / activity bar ================= */
+function switchView(name){
+  $$('#activitybar [data-view]').forEach(function(b){ b.classList.toggle('active',b.dataset.view===name); });
+  $$('.side-view').forEach(function(v){ v.classList.remove('active'); });
+  var v=$('#view-'+name); if(v) v.classList.add('active');
+  $('#sidebar').classList.remove('hidden');
+}
+$$('#activitybar [data-view]').forEach(function(b){ b.onclick=function(){
+  if(b.classList.contains('active')&&window.innerWidth>820){ $('#sidebar').classList.toggle('hidden'); return; }
+  switchView(b.dataset.view);
+};});
+function toggleSidebar(){ $('#sidebar').classList.toggle('hidden'); }
+$('#toggleSidebarBtn').onclick=toggleSidebar;
+$('#togglePanelBtn').onclick=function(){ $('#panel').classList.toggle('hidden'); };
+$('#uploadBtnAct').onclick=function(){ $('#filePicker').click(); };
+
+/* Settings actions */
+function applyTheme(){
+  document.body.classList.toggle('light',settings.theme==='light'); document.body.classList.toggle('hc',settings.theme==='hc');
+  $('#themeBtn').textContent='🎨 Theme: '+(settings.theme==='light'?'Light+':settings.theme==='hc'?'High Contrast':'Dark+');
+  if(usingMonaco&&window.monaco) monaco.editor.setTheme(settings.theme==='light'?'vs':settings.theme==='hc'?'hc-black':'vs-dark');
+  $('#fontBtn').textContent='A Editor Font Size: '+settings.fontSize;
+  $('#wrapBtn').textContent='↩ Word Wrap: '+(settings.wrap?'On':'Off');
+  $('#minimapBtn').textContent='🗺 Minimap: '+(settings.minimap?'On':'Off');
+}
+function cycleTheme(){ settings.theme=settings.theme==='dark'?'light':settings.theme==='light'?'hc':'dark'; saveFS(); applyTheme(); toast('Theme: '+settings.theme); if(editor) editor.updateOptions({}); }
+$('#themeBtn').onclick=cycleTheme;
+$('#fontBtn').onclick=function(){ settings.fontSize=settings.fontSize>=20?12:settings.fontSize+2; saveFS(); applyTheme(); if(editor) editor.updateOptions({fontSize:settings.fontSize}); $('#fallbackEditor').style.fontSize=settings.fontSize+'px'; };
+$('#wrapBtn').onclick=function(){ settings.wrap=!settings.wrap; saveFS(); applyTheme(); if(editor) editor.updateOptions({wordWrap:settings.wrap?'on':'off'}); };
+$('#minimapBtn').onclick=function(){ settings.minimap=!settings.minimap; saveFS(); applyTheme(); if(editor) editor.updateOptions({minimap:{enabled:settings.minimap}}); };
+$('#downloadBtn').onclick=function(){ if(activeFile) download(activeFile.split('/').pop(),fs[activeFile]); else toast('Open a file first, then download it.'); };
+$('#exportBtn').onclick=function(){ download('my-workspace-backup.json',JSON.stringify(fs,null,2),'application/json'); toast('Backup downloaded — keep it safe'); };
+$('#importBackupBtn').onclick=function(){ $('#backupPicker').click(); };
+$('#resetBtn').onclick=function(){ showModal({mode:'confirm',title:'Reset Workspace',text:'Delete ALL files and restore the starter files? Download anything important first.',okText:'Reset Everything',danger:true,onOk:function(){ fs=JSON.parse(JSON.stringify(SEED)); folders={}; openTabs=[]; activeFile=null; Object.keys(models).forEach(function(k){models[k].dispose();}); models={}; snapshot={}; commits=0; localStorage.setItem(COMMIT_KEY,'0'); saveFS(); renderTree(); renderTabs(); $('#welcome').classList.add('show'); updateBreadcrumb(); toast('Workspace reset to starter files'); }}); };
+
+/* Menus (simple, functional) */
+var MENUS={
+ file:[['New File…',function(){promptNewFile('');}],['Upload File…',function(){$('#filePicker').click();}],['Download Current File',function(){ $('#downloadBtn').click(); }],['Export Workspace Backup',function(){ $('#exportBtn').click(); }],['Save',function(){ saveFS(); toast('Saved ✓'); }]],
+ edit:[['Command Palette',function(){openPalette('commands');}],['Find in Files',function(){switchView('search'); setTimeout(function(){$('#searchInput').focus();},40);}],['Toggle Word Wrap',function(){$('#wrapBtn').click();}]],
+ view:[['Explorer',function(){switchView('explorer');}],['Search',function(){switchView('search');}],['Extensions',function(){switchView('extensions');}],['Settings',function(){switchView('settings');}],['Toggle Terminal',function(){showPane('terminal');}],['Cycle Theme',cycleTheme]],
+ run:[['Run / Preview HTML',openPreview],['Run JavaScript',runJS],['Close Preview',function(){$('#previewPane').classList.remove('open');}]],
+ terminal:[['New Terminal (focus)',function(){showPane('terminal');}],['Clear Terminal',function(){$('#termOut').innerHTML=''; showPane('terminal');}]],
+ help:[['Welcome',function(){ closeTabSilent(activeFile); openTabs=[]; activeFile=null; renderTabs(); $('#welcome').classList.add('show'); }],['Keyboard Shortcuts',function(){openPalette('commands');}],['About',function(){ showModal({mode:'confirm',title:'VS Code — Browser Edition',text:'A browser-based VS Code replica built for Welbeck (GCTU, CS Cyber Security, Level 200) so you can keep coding on Chromebook & phone while your Linux laptop is down. Files auto-save in this browser — export backups and download files for Google Drive submission.',okText:'Nice!',onOk:function(){}}); }]]
+};
+$$('.menus [data-menu]').forEach(function(btn){
+  btn.onclick=function(){
+    var items=MENUS[btn.dataset.menu]||[]; palMode='commands'; palItems=items.map(function(it){return {t:'> '+it[0],fn:it[1]};}); palSel=0;
+    $('#paletteOverlay').classList.add('show'); var inp=$('#paletteInput'); inp.value=''; inp.placeholder=btn.textContent+' menu — pick an action'; renderPaletteKeepList(); setTimeout(function(){inp.focus();},30);
+  };
+});
+function renderPaletteKeepList(){ var list=$('#paletteList'); list.innerHTML=''; palItems.forEach(function(it,i){ var d=document.createElement('div'); d.className='pal-item'+(i===palSel?' sel':''); d.innerHTML='<span>'+esc(it.t)+'</span>'; d.onclick=function(){ closePalette(); it.fn(); }; list.appendChild(d); }); }
+
+/* Welcome + toolbar wiring */
+$('#wNew').onclick=function(){ promptNewFile(''); };
+$('#wUpload').onclick=function(){ $('#filePicker').click(); };
+$('#wOpenHtml').onclick=function(){ if(fs['index.html']!=null){ openFile('index.html'); openPreview(); } else toast('index.html was deleted — create it with New File'); };
+$$('#welcome [data-open]').forEach(function(b){ b.onclick=function(){ openFile(b.dataset.open); }; });
+$('#newFileBtn').onclick=function(){ promptNewFile(''); };
+$('#newFolderBtn').onclick=promptNewFolder;
+$('#importBtn').onclick=function(){ $('#filePicker').click(); };
+$('#refreshBtn').onclick=function(){ renderTree(); toast('Explorer refreshed'); };
+$('#runBtn').onclick=runCurrent;
+$('#runPreviewBtn').onclick=openPreview;
+$('#runJsBtn').onclick=runJS;
+$('#openTerminalBtn').onclick=function(){ showPane('terminal'); };
+$('#previewRefresh').onclick=refreshPreview;
+$('#previewClose').onclick=function(){ $('#previewPane').classList.remove('open'); };
+$('#branchBtn').onclick=function(){ switchView('scm'); };
+$('#syncBtn').onclick=function(){ saveFS(); toast('All changes saved in this browser ✓'); };
+$('#bellBtn').onclick=function(){ toast('🔔 Tip: download finished homeworks from Settings (gear) and upload them to Google Drive.'); };
+
+/* Resizers */
+(function(){
+  var resizing=false;
+  var sr=$('#sideResizer');
+  function move(x){ var w=Math.min(460,Math.max(170,x-48)); $('#sidebar').style.width=w+'px'; }
+  sr.addEventListener('mousedown',function(e){ resizing=true; e.preventDefault(); });
+  window.addEventListener('mousemove',function(e){ if(resizing) move(e.clientX); });
+  window.addEventListener('mouseup',function(){ resizing=false; });
+  sr.addEventListener('touchstart',function(){ resizing=true; },{passive:true});
+  window.addEventListener('touchmove',function(e){ if(resizing&&e.touches[0]) move(e.touches[0].clientX); },{passive:true});
+  window.addEventListener('touchend',function(){ resizing=false; });
+
+  var pr=$('#panelResizer'), pres=false;
+  function pmove(y){ var h=Math.min(window.innerHeight*0.6,Math.max(90,window.innerHeight-38-24-y)); $('#panel').style.height=h+'px'; $('#panel').classList.remove('hidden'); }
+  pr.addEventListener('mousedown',function(e){ pres=true; e.preventDefault(); });
+  window.addEventListener('mousemove',function(e){ if(pres) pmove(e.clientY); });
+  window.addEventListener('mouseup',function(){ pres=false; });
+  pr.addEventListener('touchstart',function(){ pres=true; },{passive:true});
+  window.addEventListener('touchmove',function(e){ if(pres&&e.touches[0]) pmove(e.touches[0].clientY); },{passive:true});
+  window.addEventListener('touchend',function(){ pres=false; });
+})();
+
+/* Keyboard shortcuts */
+window.addEventListener('keydown',function(e){
+  var mod=e.ctrlKey||e.metaKey;
+  if(mod&&e.shiftKey&&(e.key==='P'||e.key==='p')){ e.preventDefault(); openPalette('commands'); }
+  else if(mod&&!e.shiftKey&&(e.key==='p'||e.key==='P')){ e.preventDefault(); openPalette('files'); }
+  else if(mod&&e.key==='`'){ e.preventDefault(); var p=$('#panel'); p.classList.toggle('hidden'); if(!p.classList.contains('hidden')) switchPanelTab('terminal'); }
+  else if(mod&&(e.key==='b'||e.key==='B')){ e.preventDefault(); toggleSidebar(); }
+  else if(mod&&(e.key==='s'||e.key==='S')){ e.preventDefault(); saveFS(); toast('Saved ✓'); }
+  else if(e.altKey&&(e.key==='z'||e.key==='Z')){ $('#wrapBtn').click(); }
+  else if(e.key==='Escape'){ closePalette(); }
+});
+
+/* ================= Boot ================= */
+applyTheme();
+renderTree(); renderTabs(); renderExts(); renderSCM(); termWelcome();
+log('info','VS Code — Browser Edition ready. Workspace stored locally in this browser.');
+log('info','Open index.html and press ▶ Run to see the live preview.');
+initEditor();
+updateBadges();
+})();
+</script>
+</body>
+</html>
